@@ -28,15 +28,20 @@ Apply the bundle
 Continue working
 ```
 
-Git Transfer is designed to preserve your working state, including:
+Git Transfer currently preserves, for files that Git already tracks:
 
 * Modified files
-* Deleted files
-* New/untracked files
-* Binary files
 * Staged changes
 * Unstaged changes
 * Mixed staged + unstaged changes
+* Binary content of modified files
+
+Not yet implemented — see [Limitations](#limitations):
+
+* New/untracked files
+* Newly added (staged) files
+* Deleted files
+* Renamed files
 
 ## Installation
 
@@ -135,7 +140,7 @@ and continue working normally.
 | `git-transfer bundle <file.gtb>` | Capture the current Git working state and create a bundle |
 | `git-transfer apply <file.gtb>` | Validate the bundle and restore its working state |
 | `git-transfer inspect <file.gtb>` | Preview bundle contents without applying |
-| `git-transfer verify <file.gtb>` | Check bundle integrity and repository compatibility |
+| `git-transfer verify <file.gtb>` | Check repository compatibility and report conflicts |
 
 ### Inspect a bundle
 
@@ -151,7 +156,9 @@ Shows information about the bundle without applying it.
 git-transfer verify my_work.gtb
 ```
 
-Checks whether the bundle is valid and has not been corrupted.
+Reports whether the bundle's manifest can be read, whether the base commit
+matches the current `HEAD`, and which files would conflict. It does not modify
+the working tree.
 
 ## Quickstart
 
@@ -163,12 +170,12 @@ Here is a complete hands-on example you can try right now:
 go build -o git-transfer.exe ./cmd/git-transfer   # Windows
 ```
 
-### 2. Make some uncommitted changes
+### 2. Modify a file that Git already tracks
 
 ```bash
-echo "work in progress" > test_file.txt
+echo "work in progress" >> README.md
 git status
-# test_file.txt shows as untracked
+# README.md shows as modified
 ```
 
 ### 3. Create a bundle
@@ -187,16 +194,15 @@ git-transfer inspect my_work.gtb
 ### 5. Simulate applying on another machine
 
 ```bash
-# Remove the test file to simulate a clean workspace
-rm test_file.txt        # macOS / Linux
-del test_file.txt       # Windows
+# Discard the change to simulate a clean workspace
+git checkout -- README.md
 
 # Apply the bundle
 git-transfer apply my_work.gtb
 
-# Verify the file is restored
+# Verify the change is restored
 git status
-# test_file.txt is back!
+# README.md is modified again!
 ```
 
 ### 6. Continue working and commit normally
@@ -208,18 +214,38 @@ git commit -m "My changes"
 
 ## Safety
 
-Git Transfer is designed to be safe by default.
+Before applying a bundle, Git Transfer checks:
 
-Before applying a bundle, it can verify:
+* That the current directory is inside a Git repository
+* That the repository's `HEAD` matches the bundle's base commit
+* That no file in the bundle already has local modifications
 
-* Bundle integrity
-* Bundle format version
-* Git repository
-* Base commit
-* File conflicts
-* Unsafe file paths
+If any of these checks fails, `apply` stops without changing the working tree.
 
-If the destination repository is incompatible or applying the changes could overwrite existing work, Git Transfer will stop instead of silently losing data.
+Planned, but **not implemented yet** — do not rely on them:
+
+* Bundle integrity (checksums)
+* Bundle format version enforcement
+* Rejection of unsafe file paths
+* Atomic apply (`apply` writes files one at a time and does not roll back)
+
+## Limitations
+
+The current implementation is a first milestone and handles **modified tracked
+files only**. Specifically:
+
+* Untracked, newly added, deleted and renamed files are silently skipped.
+* `bundle` and `apply` must be run from the repository root. Running them from a
+  subdirectory fails to find the files.
+* File permissions are not preserved; restored files are written as `0644`, so
+  the executable bit is lost.
+* A conflicting *untracked* file at the destination is overwritten without
+  warning. Only locally modified tracked files are treated as conflicts.
+* `verify` reports an incompatible repository but still exits with status `0`.
+* Symlinks, submodules and Git LFS pointers are not handled.
+* There are no automated tests yet.
+
+Known defects and the planned fixes are tracked in [fix-plan.md](fix-plan.md).
 
 ## Design
 
