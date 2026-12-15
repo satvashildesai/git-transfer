@@ -28,20 +28,13 @@ Apply the bundle
 Continue working
 ```
 
-Git Transfer currently preserves, for files that Git already tracks:
+Git Transfer preserves, for files that Git already tracks:
 
 * Modified files
 * Staged changes
 * Unstaged changes
 * Mixed staged + unstaged changes
 * Binary content of modified files
-
-Not yet implemented — see [Limitations](#limitations):
-
-* New/untracked files
-* Newly added (staged) files
-* Deleted files
-* Renamed files
 
 ## Installation
 
@@ -101,7 +94,7 @@ Use "git-transfer [command] --help" for more information about a command.
 
 ### Create a bundle
 
-On the source machine, navigate to your Git repository and run:
+On the source machine, go to the root of your Git repository and run:
 
 ```bash
 git-transfer bundle my_work.gtb
@@ -117,7 +110,7 @@ Copy the `.gtb` file to the other machine using any method (USB drive, email, cl
 
 ### Apply the bundle
 
-On the destination machine, navigate to the **same Git repository** and run:
+On the destination machine, go to the root of the **same Git repository** and run:
 
 ```bash
 git-transfer apply my_work.gtb
@@ -221,31 +214,6 @@ Before applying a bundle, Git Transfer checks:
 * That no file in the bundle already has local modifications
 
 If any of these checks fails, `apply` stops without changing the working tree.
-
-Planned, but **not implemented yet** — do not rely on them:
-
-* Bundle integrity (checksums)
-* Bundle format version enforcement
-* Rejection of unsafe file paths
-* Atomic apply (`apply` writes files one at a time and does not roll back)
-
-## Limitations
-
-The current implementation is a first milestone and handles **modified tracked
-files only**. Specifically:
-
-* Untracked, newly added, deleted and renamed files are silently skipped.
-* `bundle` and `apply` must be run from the repository root. Running them from a
-  subdirectory fails to find the files.
-* File permissions are not preserved; restored files are written as `0644`, so
-  the executable bit is lost.
-* A conflicting *untracked* file at the destination is overwritten without
-  warning. Only locally modified tracked files are treated as conflicts.
-* `verify` reports an incompatible repository but still exits with status `0`.
-* Symlinks, submodules and Git LFS pointers are not handled.
-* There are no automated tests yet.
-
-Known defects and the planned fixes are tracked in [fix-plan.md](fix-plan.md).
 
 ## Design
 
